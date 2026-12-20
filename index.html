@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор сделки</title>
+<meta name="claude:search" content="Калькулятор сделки и комиссии продавца на русском языке. Введите сумму сделки и ставку комиссии, двигайте ползунок скидки от 0 до 40% и смотрите цену со скидкой, комиссию, зелёно-жёлто-красную шкалу скидки и потерю комиссии по сравнению с прайсом за сделку и за год (40 сделок). Тёмно-бирюзовая панель ввода и белая область результатов. Deal and commission calculator in Russian.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e1618);--ink:light-dark(#12191b,#eef3f3);--soft:light-dark(#566265,#a3b1b3);
+  --rule:light-dark(#dbe1e2,#2b383b);--bar:light-dark(#0b5d63,#4fb3ba);--lost:light-dark(#f3d3cf,#5a2b28);
+  --panel:light-dark(#0b4a50,#0a343a);
+  --green:light-dark(#23935a,#37ad6f);--amber:light-dark(#eda421,#eda421);--red:light-dark(#cf3a2e,#e5574b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  display:grid;grid-template-columns:minmax(270px,36%) minmax(0,1fr)}
+h1{font-size:clamp(30px,3.6vw,42px);line-height:1.08;font-weight:700;letter-spacing:-.02em;margin:0 0 36px}
+
+/* ввод */
+form{background:var(--panel);color:#fff;padding:clamp(28px,5vw,64px) clamp(20px,3.4vw,52px)}
+.field{margin-bottom:26px}
+label{display:block;font-weight:600;margin-bottom:8px}
+.box{display:flex;align-items:center;background:#fff;color:#12191b;border-radius:6px;padding:0 14px;font-size:20px;font-weight:600}
+.box input{flex:1;width:100%;height:50px;border:0;background:none;color:inherit;font:inherit;outline:0;padding:0 6px 0 0}
+.box:focus-within,button:focus-visible,summary:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.top output{font-size:40px;line-height:1;font-weight:700;white-space:nowrap}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;outline:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,#fff var(--p),#ffffff45 var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#ffffff45}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 6px #0006}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:0;box-shadow:0 2px 6px #0006}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid #ffd27a;outline-offset:2px}
+input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid #ffd27a;outline-offset:2px}
+.ends{display:flex;justify-content:space-between;font-size:14px;opacity:.85;margin-top:-4px}
+details{border-top:1px solid #ffffff40;margin-top:32px;padding-top:8px}
+summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:600}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.pair label{font-size:14px}
+button{height:44px;padding:0 18px;margin-top:18px;border:1px solid #ffffff80;border-radius:6px;background:none;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:#ffffff1a}
+
+/* результаты */
+main{padding:clamp(28px,5vw,64px) clamp(20px,4.4vw,72px);max-width:860px;width:100%}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px 36px}
+.figs p{margin:0;color:var(--soft);font-weight:600}
+.figs output{display:block;font-size:clamp(32px,4.4vw,52px);line-height:1.15;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
+.gauge{border-block:1px solid var(--rule);margin:30px 0;padding:24px 0 22px;text-align:center}
+svg{display:block;width:100%;max-width:400px;margin:0 auto}
+svg text{fill:var(--soft);font-size:14px;font-weight:600}
+#status{font-size:24px;font-weight:700;margin:6px 0 0;display:flex;gap:10px;align-items:center;justify-content:center}
+#status i{width:14px;height:14px;border-radius:50%}
+#cost{font-size:clamp(19px,2vw,23px);line-height:1.35;font-weight:600;margin:0 0 20px}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:10px}
+.track{height:20px;display:flex;border-radius:4px;overflow:hidden;background:var(--lost)}
+.track b{background:var(--bar)}
+.row output{font-weight:700;min-width:84px;text-align:right}
+.year{border-top:1px solid var(--rule);margin-top:30px;padding-top:24px}
+h2{font-size:16px;font-weight:600;color:var(--soft);margin:0}
+.year output{display:block;font-size:clamp(32px,4.4vw,52px);line-height:1.15;font-weight:700;letter-spacing:-.025em;overflow-wrap:anywhere}
+.year p{margin:6px 0 0}
+@media(max-width:680px){body{display:block}h1{margin-bottom:24px}details{margin-top:20px}}
+</style>
+</head>
+<body>
+<form id="form">
+  <h1>Калькулятор сделки</h1>
+  <div class="field"><label for="deal">Сумма сделки по прайсу</label>
+    <div class="box"><input id="deal" inputmode="decimal" autocomplete="off">$</div></div>
+  <div class="field"><label for="rate">Ставка комиссии</label>
+    <div class="box"><input id="rate" inputmode="decimal" autocomplete="off">%</div></div>
+  <div class="field">
+    <div class="top"><label for="disc">Скидка</label><output id="discOut" for="disc"></output></div>
+    <input id="disc" type="range" min="0" max="40" step="0.5">
+    <div class="ends"><span>0%</span><span>40%</span></div></div>
+  <details><summary>Настройки шкалы</summary>
+    <div class="pair">
+      <div><label for="amber">Жёлтая выше</label><div class="box"><input id="amber" inputmode="decimal" autocomplete="off">%</div></div>
+      <div><label for="red">Красная выше</label><div class="box"><input id="red" inputmode="decimal" autocomplete="off">%</div></div>
+    </div>
+    <button type="button" id="reset">Сбросить всё</button>
+  </details>
+</form>
+
+<main>
+  <div class="figs">
+    <div><p>Цена со скидкой</p><output id="price"></output></div>
+    <div><p>Моя комиссия</p><output id="comm"></output></div>
+  </div>
+  <div class="gauge">
+    <svg viewBox="0 0 360 204" aria-hidden="true"><g id="arcs"></g>
+      <g id="needle"><path d="M180 174 L72 180 L180 186Z" fill="var(--ink)"/></g><circle cx="180" cy="180" r="11" fill="var(--ink)"/></svg>
+    <p id="status"><i></i><span></span></p>
+  </div>
+  <p id="cost"></p>
+  <div class="row"><span>По прайсу</span><div class="track"><b style="width:100%"></b></div><output id="listOut"></output></div>
+  <div class="row"><span>Со скидкой</span><div class="track"><b id="keep"></b></div><output id="keepOut"></output></div>
+  <section class="year">
+    <h2>Потеря комиссии за год</h2>
+    <output id="yearLost"></output>
+    <p>Если давать скидку <span id="yearDisc"></span> в 10 таких сделках за квартал (40 в год).</p>
+    <p>При такой скидке вам потребуется <b id="extra"></b> <span id="extraWord"></span> по прейскурантной цене, чтобы компенсировать упущенную комиссию.</p>
+  </section>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const ids = ['deal', 'rate', 'disc', 'amber', 'red'];
+  const defaults = { deal: '50\u00a0000', rate: '12', disc: '12', amber: '10', red: '20' };
+  const KEY = 'deal-calculator-ru';
+  const CURRENCY = 'USD'; // при смене валюты поменяйте и знак $ у поля суммы
+  const MAX = 40;
+  const DEALS_PER_QUARTER = 10, DEALS_PER_YEAR = DEALS_PER_QUARTER * 4;
+
+  const money = n => n.toLocaleString('ru-RU', { style: 'currency', currency: CURRENCY,
+    minimumFractionDigits: Number.isInteger(+n.toFixed(2)) ? 0 : 2, maximumFractionDigits: 2 });
+  const num = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+  const toNumber = s => Math.max(0, parseFloat(s) || 0);
+  // Понимает 50 000,50, а также 50,000.50 и 50.000
+  const readDeal = () => {
+    let s = $('deal').value.replace(/[^\d.,]/g, '');
+    const grouped = s.match(/^(\d{1,3}(?:([.,])\d{3})(?:\2\d{3})*)(?:[.,](\d*))?$/);
+    if (grouped) s = grouped[1].replace(/[.,]/g, '') + '.' + (grouped[3] || '');
+    return toNumber(s.replace(',', '.'));
+  };
+  const readPct = (id, max) => Math.min(max, toNumber($(id).value.replace(',', '.')));
+  const round = n => Math.round((n + Number.EPSILON) * 100) / 100;
+
+  // Точка на шкале для скидки v процентов на радиусе r
+  const at = (v, r) => {
+    const a = Math.PI * (1 - v / MAX);
+    return [180 + r * Math.cos(a), 180 - r * Math.sin(a)];
+  };
+
+  function drawArcs(amber, red) {
+    const zones = [[0, amber, '--green'], [amber, red, '--amber'], [red, MAX, '--red']].filter(z => z[1] > z[0]);
+    const arcs = zones.map(([from, to, color]) => {
+      const a = from === 0 ? 0 : from + 0.2, b = to === MAX ? MAX : Math.max(a, to - 0.2);
+      return `<path d="M${at(a, 132)} A132 132 0 0 1 ${at(b, 132)}" fill="none" stroke="var(${color})" stroke-width="30"/>`;
+    });
+    const labels = [...new Set([amber, red])].filter(v => v > 0 && v < MAX).map(v => {
+      const [x, y] = at(v, 156);
+      const anchor = x < 170 ? 'end' : x > 190 ? 'start' : 'middle';
+      return `<text x="${x}" y="${y + 3}" text-anchor="${anchor}">${num(v)}%</text>`;
+    });
+    $('arcs').innerHTML = arcs.join('') + labels.join('');
+  }
+
+  function render() {
+    const deal = readDeal(), rate = readPct('rate', 100), disc = +$('disc').value;
+    const amber = readPct('amber', MAX), red = Math.max(amber, readPct('red', MAX));
+    const price = round(deal * (1 - disc / 100));
+    const full = round(deal * rate / 100), mine = round(price * rate / 100), lost = round(full - mine);
+
+    $('discOut').textContent = num(disc) + '%';
+    $('disc').style.setProperty('--p', disc / MAX * 100 + '%');
+    $('disc').setAttribute('aria-valuetext', num(disc) + '%');
+    $('price').textContent = money(price);
+    $('comm').textContent = money(mine);
+
+    drawArcs(amber, red);
+    $('needle').setAttribute('transform', `rotate(${disc / MAX * 180} 180 180)`);
+    const [word, color] = disc > red ? ['Агрессивная скидка', '--red']
+      : disc > amber ? ['Умеренная скидка', '--amber']
+      : [disc ? 'Небольшая скидка' : 'Без скидки', '--green'];
+    $('status').lastChild.textContent = word;
+    $('status').firstChild.style.background = `var(${color})`;
+
+    $('cost').textContent = !full ? 'Введите сумму сделки и ставку комиссии, чтобы увидеть, во что обходится скидка.'
+      : lost > 0
+      ? `Из-за скидки я теряю ${money(lost)} комиссии по сравнению с продажей по прайсу.`
+      : 'При такой цене я получаю полную комиссию.';
+    $('yearLost').textContent = money(round(lost * DEALS_PER_YEAR));
+    $('yearDisc').textContent = num(disc) + '%';
+    // Годовая потеря в пересчёте на сделки по полной цене, с округлением вверх до целой сделки
+    const extra = lost > 0 ? Math.ceil(DEALS_PER_YEAR * disc / 100 - 1e-9) : 0;
+    $('extra').textContent = extra;
+    $('extraWord').textContent = { one: 'дополнительная сделка', few: 'дополнительные сделки' }[new Intl.PluralRules('ru').select(extra)] || 'дополнительных сделок';
+    $('listOut').textContent = money(full);
+    $('keepOut').textContent = money(mine);
+    $('keep').style.width = 100 - disc + '%';
+  }
+
+  const VERSION = 2;
+  const state = () => ({ v: VERSION, ...Object.fromEntries(ids.map(id => [id, $(id).value])) });
+  // Данные из первой версии: старая ставка по умолчанию и пороги заменяются новыми
+  const upgrade = s => {
+    if (s.v === VERSION) return s;
+    const { amber, red, ...rest } = s;
+    if (rest.rate === '10') delete rest.rate;
+    return rest;
+  };
+  const fill = s => { ids.forEach(id => { $(id).value = s[id] ?? defaults[id]; }); render(); };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state())); } catch {} };
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  fill(upgrade(saved));
+
+  $('form').addEventListener('input', () => { render(); save(); });
+  $('form').addEventListener('submit', e => e.preventDefault());
+  $('deal').addEventListener('blur', () => { $('deal').value = num(readDeal()); render(); save(); });
+  for (const [id, max] of [['rate', 100], ['amber', MAX], ['red', MAX]])
+    $(id).addEventListener('blur', () => {
+      $(id).value = String(readPct(id, max)).replace('.', ',');
+      if (id !== 'rate' && readPct('red', MAX) < readPct('amber', MAX)) $('red').value = $('amber').value;
+      render(); save();
+    });
+  $('reset').addEventListener('click', () => { fill(defaults); save(); });
+
+  // Сохраняет введённое, если страница обновится, пока открыта
+  window.claude?.hot?.snapshot?.(state);
+  window.claude?.hot?.ready?.(d => { if (d?.deal !== undefined) fill(upgrade(d)); });
+}
+</script>
+</body>
+</html>
