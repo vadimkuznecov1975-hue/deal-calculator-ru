@@ -111,7 +111,7 @@ h2{font-size:16px;font-weight:600;color:var(--soft);margin:0}
 {
   const $ = id => document.getElementById(id);
   const ids = ['deal', 'rate', 'disc', 'amber', 'red'];
-  const defaults = { deal: '50\u00a0000', rate: '12', disc: '12', amber: '10', red: '20' };
+  const defaults = { deal: '75\u00a0000', rate: '10', disc: '12', amber: '8', red: '15' };
   const KEY = 'deal-calculator-ru';
   const CURRENCY = 'USD'; // при смене валюты поменяйте и знак $ у поля суммы
   const MAX = 40;
@@ -186,13 +186,15 @@ h2{font-size:16px;font-weight:600;color:var(--soft);margin:0}
     $('keep').style.width = 100 - disc + '%';
   }
 
-  const VERSION = 2;
+  const VERSION = 3;
   const state = () => ({ v: VERSION, ...Object.fromEntries(ids.map(id => [id, $(id).value])) });
-  // Данные из первой версии: старая ставка по умолчанию и пороги заменяются новыми
+  // Данные прошлых версий: пороги и прежние значения по умолчанию заменяются новыми,
+  // а сумма и ставка, которые ввели вручную, сохраняются
+  const OLD_DEFAULTS = { deal: ['50\u00a0000', '50 000'], rate: ['12'] };
   const upgrade = s => {
     if (s.v === VERSION) return s;
     const { amber, red, ...rest } = s;
-    if (rest.rate === '10') delete rest.rate;
+    for (const [k, old] of Object.entries(OLD_DEFAULTS)) if (old.includes(rest[k])) delete rest[k];
     return rest;
   };
   const fill = s => { ids.forEach(id => { $(id).value = s[id] ?? defaults[id]; }); render(); };
